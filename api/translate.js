@@ -94,7 +94,7 @@ export default async function handler(req, res) {
 
     const genAI = new GoogleGenerativeAI(apiKey);
     const model = genAI.getGenerativeModel({
-      model: 'gemini-1.5-flash',
+      model: 'gemini-3.6-flash',
       systemInstruction: TRANSLATION_INSTRUCTION,
       generationConfig: {
         responseMimeType: 'application/json',
