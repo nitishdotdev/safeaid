@@ -1,0 +1,150 @@
+import React, { useState, useEffect } from 'react';
+import { X, Phone, PhoneCall, Copy, Check, AlertTriangle, Shield, Stethoscope, Ambulance } from 'lucide-react';
+import { EMERGENCY_CONTACTS } from '../constants/emergencyContacts';
+
+const ROLE_ICONS = {
+  campus_security: Shield,
+  campus_medical: Stethoscope,
+  emergency_services: Ambulance
+};
+
+export default function EmergencyContactsDrawer({ isOpen, onClose }) {
+  const [copiedId, setCopiedId] = useState(null);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const handleCopy = (id, phone) => {
+    navigator.clipboard?.writeText(phone);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="emergency-contacts-title"
+    >
+      <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl relative overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        
+        {/* Header */}
+        <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+          <div className="flex items-center space-x-2.5 text-rose-400">
+            <PhoneCall className="w-5 h-5" aria-hidden="true" />
+            <h2 id="emergency-contacts-title" className="text-lg font-bold text-white">
+              Campus Emergency Contacts
+            </h2>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors focus-visible:ring-2 focus-visible:ring-rose-500"
+            aria-label="Close emergency contacts modal"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* National 112 Banner */}
+        <div className="mt-4 p-4 bg-red-950/60 border border-red-500/50 rounded-2xl flex items-center justify-between gap-3">
+          <div className="flex items-center space-x-3">
+            <AlertTriangle className="w-5 h-5 text-red-400 shrink-0" aria-hidden="true" />
+            <div>
+              <p className="text-xs font-black uppercase text-red-200">National Emergency Dispatch</p>
+              <p className="text-[11px] text-red-300">Toll-free police, ambulance, and fire</p>
+            </div>
+          </div>
+          <a
+            href="tel:112"
+            className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-black text-xs uppercase tracking-wider rounded-xl flex items-center space-x-1.5 shadow-md shadow-red-950/60 transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-white shrink-0"
+            aria-label="Call national emergency number 112"
+          >
+            <Phone className="w-3.5 h-3.5 fill-white" />
+            <span>Call 112</span>
+          </a>
+        </div>
+
+        {/* Directory Cards */}
+        <div className="mt-4 space-y-3" role="list">
+          {EMERGENCY_CONTACTS.map((contact) => {
+            const IconComponent = ROLE_ICONS[contact.id] || Phone;
+            return (
+              <div
+                key={contact.id}
+                role="listitem"
+                className={`p-4 rounded-2xl border ${contact.color} transition-all`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start space-x-3">
+                    <div className="w-8 h-8 rounded-xl bg-slate-950/80 border border-slate-700/60 flex items-center justify-center shrink-0 mt-0.5">
+                      <IconComponent className="w-4 h-4 text-white" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-white">{contact.name}</h3>
+                      <p className="text-xs text-slate-300 font-medium">{contact.role}</p>
+                      <span className="inline-block mt-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-slate-950/80 border border-slate-700/50">
+                        {contact.badge}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Call & Copy Actions */}
+                <div className="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-slate-200">
+                    {contact.phone}
+                  </span>
+
+                  <div className="flex items-center space-x-2">
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(contact.id, contact.rawPhone)}
+                      className="p-2 rounded-xl text-slate-400 hover:text-white bg-slate-950/80 hover:bg-slate-950 border border-slate-800 text-xs flex items-center transition-colors focus-visible:ring-2 focus-visible:ring-rose-500"
+                      title="Copy phone number"
+                      aria-label={`Copy phone number for ${contact.name}`}
+                    >
+                      {copiedId === contact.id ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+
+                    <a
+                      href={`tel:${contact.rawPhone}`}
+                      className="px-4 py-1.5 rounded-xl bg-slate-100 hover:bg-white text-slate-950 font-black text-xs uppercase tracking-wider flex items-center space-x-1.5 shadow-sm transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-rose-500"
+                      aria-label={`Call ${contact.name} at ${contact.phone}`}
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>Call</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Footer */}
+        <div className="mt-5 pt-4 border-t border-slate-800 flex justify-end">
+          <button
+            onClick={onClose}
+            className="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold uppercase rounded-xl border border-slate-700 transition-colors focus-visible:ring-2 focus-visible:ring-rose-500"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
