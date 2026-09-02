@@ -4,6 +4,9 @@ import healthHandler from '../api/health.js';
 import analyzeHandler from '../api/analyze.js';
 import translateHandler from '../api/translate.js';
 import { MOCK_DEMOS } from '../src/constants/mockDemos.js';
+import { QUICK_CATEGORIES } from '../src/constants/categories.js';
+import { EMERGENCY_CONTACTS } from '../src/constants/emergencyContacts.js';
+import { SUPPORTED_LANGUAGES } from '../src/constants/languages.js';
 
 // Helper to mock req/res for Vercel serverless function testing
 function createMockReqRes({ method = 'POST', body = {}, headers = {} } = {}) {
@@ -31,7 +34,7 @@ function createMockReqRes({ method = 'POST', body = {}, headers = {} } = {}) {
   return { req, res };
 }
 
-test('1. Health Endpoint returns status: healthy', async () => {
+test('1. Health Endpoint returns status: healthy with metadata', async () => {
   const { req, res } = createMockReqRes({ method: 'GET' });
   await healthHandler(req, res);
 
@@ -40,9 +43,20 @@ test('1. Health Endpoint returns status: healthy', async () => {
   assert.equal(data.status, 'healthy');
   assert.equal(data.service, 'SafeAid API');
   assert.equal(typeof data.timestamp, 'string');
+  assert.equal(typeof data.version, 'string');
 });
 
-test('2. Empty Input Rejection', async () => {
+test('2. Reject non-POST methods on /api/analyze and /api/translate', async () => {
+  const { req: getReq, res: getRes } = createMockReqRes({ method: 'GET' });
+  await analyzeHandler(getReq, getRes);
+  assert.equal(getRes.getStatusCode(), 405);
+
+  const { req: transReq, res: transRes } = createMockReqRes({ method: 'GET' });
+  await translateHandler(transReq, transRes);
+  assert.equal(transRes.getStatusCode(), 405);
+});
+
+test('3. Empty Input Rejection on /api/analyze', async () => {
   const { req, res } = createMockReqRes({
     method: 'POST',
     body: { description: '', category: '', imageBase64: null }
@@ -54,7 +68,20 @@ test('2. Empty Input Rejection', async () => {
   assert.ok(data.error.includes('Please describe the incident'));
 });
 
-test('3. Invalid Image MIME Type Rejection', async () => {
+test('4. Oversized Description Rejection (> 1500 chars)', async () => {
+  const longDesc = 'A'.repeat(1501);
+  const { req, res } = createMockReqRes({
+    method: 'POST',
+    body: { description: longDesc }
+  });
+  await analyzeHandler(req, res);
+
+  assert.equal(res.getStatusCode(), 400);
+  const data = res.getData();
+  assert.ok(data.error.includes('maximum allowed length'));
+});
+
+test('5. Invalid Image MIME Type Rejection', async () => {
   const { req, res } = createMockReqRes({
     method: 'POST',
     body: {
@@ -70,8 +97,7 @@ test('3. Invalid Image MIME Type Rejection', async () => {
   assert.ok(data.error.includes('Invalid image format'));
 });
 
-test('4. Oversized Image Rejection (> 4MB)', async () => {
-  // Generate dummy string larger than 6MB
+test('6. Oversized Image Rejection (> 4MB)', async () => {
   const largeBase64 = 'a'.repeat(7 * 1024 * 1024);
   const { req, res } = createMockReqRes({
     method: 'POST',
@@ -88,7 +114,59 @@ test('4. Oversized Image Rejection (> 4MB)', async () => {
   assert.ok(data.error.includes('exceeds the maximum limit'));
 });
 
-test('5. Gemini API Key Missing or Unconfigured Error Handling', async () => {
+test('7. Missing Guidance in Translation Request Rejection', async () => {
+  const { req, res } = createMockReqRes({
+    method: 'POST',
+    body: { targetLanguage: 'hi' }
+  });
+  await translateHandler(req, res);
+
+  assert.equal(res.getStatusCode(), 400);
+  const data = res.getData();
+  assert.ok(data.error.includes('required'));
+});
+
+test('8. Translation Target Language Validation (Invalid Code)', async () => {
+  const { req, res } = createMockReqRes({
+    method: 'POST',
+    body: {
+      guidance: { situation_summary: 'Test summary' },
+      targetLanguage: 'invalid_lang_code'
+    }
+  });
+  await translateHandler(req, res);
+
+  assert.equal(res.getStatusCode(), 400);
+  const data = res.getData();
+  assert.ok(data.error.includes('Unsupported target language'));
+});
+
+test('9. English Identity Passthrough in Translation Handler', async () => {
+  const sampleGuidance = {
+    situation_summary: 'Minor finger cut',
+    immediate_actions: ['Wash with clean water', 'Apply bandage'],
+    do_not: ['Do not apply dirt'],
+    warning_signs: ['Numbness'],
+    seek_help: 'Campus clinic'
+  };
+
+  const { req, res } = createMockReqRes({
+    method: 'POST',
+    body: {
+      guidance: sampleGuidance,
+      targetLanguage: 'en'
+    }
+  });
+  await translateHandler(req, res);
+
+  assert.equal(res.getStatusCode(), 200);
+  const data = res.getData();
+  assert.equal(data.success, true);
+  assert.equal(data.data.situation_summary, sampleGuidance.situation_summary);
+  assert.deepEqual(data.data.immediate_actions, sampleGuidance.immediate_actions);
+});
+
+test('10. Gemini API Key Missing or Unconfigured Error Handling', async () => {
   const origKey = process.env.GEMINI_API_KEY;
   delete process.env.GEMINI_API_KEY;
 
@@ -109,22 +187,7 @@ test('5. Gemini API Key Missing or Unconfigured Error Handling', async () => {
   if (origKey) process.env.GEMINI_API_KEY = origKey;
 });
 
-test('6. Translation Target Language Validation', async () => {
-  const { req, res } = createMockReqRes({
-    method: 'POST',
-    body: {
-      guidance: { situation_summary: 'Test summary' },
-      targetLanguage: 'invalid_lang_code'
-    }
-  });
-  await translateHandler(req, res);
-
-  assert.equal(res.getStatusCode(), 400);
-  const data = res.getData();
-  assert.ok(data.error.includes('Unsupported target language'));
-});
-
-test('7. Structured Response & Safety Fields Validation across all Mock Scenarios', () => {
+test('11. Structured Response & Safety Fields Validation across all Mock Scenarios', () => {
   const VALID_URGENCIES = ['LOW', 'MODERATE', 'HIGH', 'EMERGENCY'];
 
   assert.ok(MOCK_DEMOS.length >= 3, 'Must contain at least 3 evaluation scenarios');
@@ -139,5 +202,32 @@ test('7. Structured Response & Safety Fields Validation across all Mock Scenario
     assert.ok(Array.isArray(data.warning_signs) && data.warning_signs.length > 0);
     assert.equal(typeof data.seek_help, 'string');
     assert.equal(typeof data.emergency_required, 'boolean');
+  }
+});
+
+test('12. Category Presets and Prompt Starters Integrity', () => {
+  assert.ok(QUICK_CATEGORIES.length >= 6, 'Must have at least 6 quick-help categories');
+  const requiredCategories = ['Injury', 'Burn', 'Bleeding', 'Fall', 'Chemical/Safety Hazard', 'Other'];
+
+  const labels = QUICK_CATEGORIES.map(c => c.label);
+  for (const reqCat of requiredCategories) {
+    assert.ok(labels.includes(reqCat), `Missing required category: ${reqCat}`);
+  }
+});
+
+test('13. Emergency Contacts Directory Structure and Dialable URIs', () => {
+  assert.ok(EMERGENCY_CONTACTS.length >= 3, 'Must have campus security, medical center, and 112');
+  for (const contact of EMERGENCY_CONTACTS) {
+    assert.ok(contact.id && contact.name && contact.role && contact.phone && contact.rawPhone);
+    assert.match(contact.rawPhone, /^[0-9+]+$/, `Invalid raw phone number: ${contact.rawPhone}`);
+  }
+});
+
+test('14. Supported Languages Configuration and Flag Icons', () => {
+  const expectedCodes = ['en', 'hi', 'bn', 'ta'];
+  assert.equal(SUPPORTED_LANGUAGES.length, expectedCodes.length);
+  for (const lang of SUPPORTED_LANGUAGES) {
+    assert.ok(expectedCodes.includes(lang.code), `Unexpected language code: ${lang.code}`);
+    assert.ok(lang.label && lang.native && lang.flag);
   }
 });

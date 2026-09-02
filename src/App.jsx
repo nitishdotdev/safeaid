@@ -139,9 +139,17 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-rose-500 selection:text-white">
+      {/* Skip to Main Content Accessibility Link */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-rose-600 focus:text-white focus:font-bold focus:rounded-xl focus:shadow-xl focus:outline-none"
+      >
+        Skip to main content
+      </a>
+
       {/* 1. Global Header */}
       <Header
-        onOpenDisclaimer={() => setIsDisclaimerOpen(false || true)}
+        onOpenDisclaimer={() => setIsDisclaimerOpen(true)}
         onOpenEmergencyContacts={() => setIsContactsOpen(true)}
       />
 
@@ -149,7 +157,7 @@ export default function App() {
       <DisclaimerBanner onLearnMore={() => setIsDisclaimerOpen(true)} />
 
       {/* Main Landmark */}
-      <main id="main-content" className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+      <main id="main-content" tabIndex={-1} className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8 focus:outline-none">
         
         {/* Hero Section */}
         {!guidanceData && (
