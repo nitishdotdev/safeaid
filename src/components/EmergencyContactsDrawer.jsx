@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { X, Phone, PhoneCall, Copy, Check, AlertTriangle, Shield, Stethoscope, Ambulance } from 'lucide-react';
-import { EMERGENCY_CONTACTS } from '../constants/emergencyContacts';
+import { X, Phone, PhoneCall, Copy, Check, AlertTriangle, Ambulance } from 'lucide-react';
+import { EMERGENCY_CONTACTS, CAMPUS_CONTACT_GUIDANCE } from '../constants/emergencyContacts';
 
 const ROLE_ICONS = {
-  campus_security: Shield,
-  campus_medical: Stethoscope,
   emergency_services: Ambulance
 };
 
@@ -43,7 +41,7 @@ export default function EmergencyContactsDrawer({ isOpen, onClose }) {
           <div className="flex items-center space-x-2.5 text-rose-400">
             <PhoneCall className="w-5 h-5" aria-hidden="true" />
             <h2 id="emergency-contacts-title" className="text-lg font-bold text-white">
-              Campus Emergency Contacts
+              Emergency Contacts
             </h2>
           </div>
           <button
@@ -60,14 +58,14 @@ export default function EmergencyContactsDrawer({ isOpen, onClose }) {
           <div className="flex items-center space-x-3">
             <AlertTriangle className="w-5 h-5 text-red-400 shrink-0" aria-hidden="true" />
             <div>
-              <p className="text-xs font-black uppercase text-red-200">National Emergency Dispatch</p>
-              <p className="text-[11px] text-red-300">Toll-free police, ambulance, and fire</p>
+              <p className="text-xs font-black uppercase text-red-200">Emergency Number 112 (India only)</p>
+              <p className="text-[11px] text-red-300">Police, fire and ambulance. Not valid outside India.</p>
             </div>
           </div>
           <a
             href="tel:112"
             className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-black text-xs uppercase tracking-wider rounded-xl flex items-center space-x-1.5 shadow-md shadow-red-950/60 transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-white shrink-0"
-            aria-label="Call national emergency number 112"
+            aria-label="Call emergency number 112 in India"
           >
             <Phone className="w-3.5 h-3.5 fill-white" />
             <span>Call 112</span>
@@ -134,6 +132,8 @@ export default function EmergencyContactsDrawer({ isOpen, onClose }) {
             );
           })}
         </div>
+
+        <p className="mt-4 text-xs text-slate-400 leading-relaxed">{CAMPUS_CONTACT_GUIDANCE}</p>
 
         {/* Footer */}
         <div className="mt-5 pt-4 border-t border-slate-800 flex justify-end">

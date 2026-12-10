@@ -53,7 +53,7 @@ export const MOCK_DEMOS = [
         'Bleeding fails to stop after 10–15 minutes of firm direct pressure.',
         'Person shows signs of shock: pale clammy skin, confusion, or dizziness.'
       ],
-      seek_help: 'Call 112 or Campus Security immediately for urgent ambulance dispatch and surgical wound closure.',
+      seek_help: 'Call 112 (India) or your campus emergency number immediately for urgent ambulance dispatch and surgical wound closure.',
       emergency_required: true
     }
   },

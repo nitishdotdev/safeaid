@@ -123,7 +123,7 @@ export default function GuidanceResult({ data, onNewAssessment, onOpenEmergencyC
                 Urgent Action Recommended
               </h2>
               <p className="text-xs text-red-200 mt-0.5">
-                Dispatch or peer notification needed. Call 112 or Campus Security immediately.
+                Dispatch or peer notification needed. Call 112 (India) or your campus emergency number immediately.
               </p>
             </div>
           </div>

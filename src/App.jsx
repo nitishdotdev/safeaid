@@ -6,7 +6,7 @@ import EmergencyContactsDrawer from './components/EmergencyContactsDrawer';
 import TriageForm from './components/TriageForm';
 import GuidanceResult from './components/GuidanceResult';
 import Toast from './components/Toast';
-import { EMERGENCY_CONTACTS } from './constants/emergencyContacts';
+import { EMERGENCY_CONTACTS, CAMPUS_CONTACT_GUIDANCE } from './constants/emergencyContacts';
 import { MOCK_DEMOS } from './constants/mockDemos';
 import { 
   Shield, 
@@ -19,8 +19,6 @@ import {
 } from 'lucide-react';
 
 const CONTACT_ICONS = {
-  campus_security: Shield,
-  campus_medical: Stethoscope,
   emergency_services: Ambulance
 };
 
@@ -34,6 +32,8 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [guidanceData, setGuidanceData] = useState(null);
   const [apiError, setApiError] = useState(null);
+  // True only when the displayed result is a pre-written sample, not a live AI assessment
+  const [isDemo, setIsDemo] = useState(false);
   const [toast, setToast] = useState({ message: '', type: 'error' });
 
   // Modal Dialogs
@@ -59,6 +59,7 @@ export default function App() {
     setImageMimeType(null);
     setGuidanceData(null);
     setApiError(null);
+    setIsDemo(false);
   };
 
   // Load Preset Demo Scenario
@@ -69,6 +70,7 @@ export default function App() {
     setImageMimeType(null);
     setGuidanceData(demo.data);
     setApiError(null);
+    setIsDemo(true);
     setToast({
       message: `Loaded "${demo.label}" scenario for evaluation.`,
       type: 'info'
@@ -123,13 +125,14 @@ export default function App() {
           });
         }
       } else {
+        setIsDemo(false);
         setGuidanceData(result.data);
       }
     } catch (err) {
       console.error('Fetch error:', err);
       setApiError({
         title: 'Connection Issue',
-        message: 'Unable to reach the SafeAid server. If this is a life-threatening emergency, call 112 or Campus Security immediately.',
+        message: 'Unable to reach the SafeAid server. If someone is in danger, call emergency services now: 112 in India, or your campus emergency number.',
         fallbackAvailable: true
       });
     } finally {
@@ -211,13 +214,6 @@ export default function App() {
               <div className="pt-2 flex items-center space-x-3">
                 <button
                   type="button"
-                  onClick={() => handleLoadDemo(MOCK_DEMOS[0])}
-                  className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white text-xs font-bold uppercase rounded-xl transition-colors shadow focus-visible:ring-2 focus-visible:ring-white"
-                >
-                  Load Sample Assessment Protocol
-                </button>
-                <button
-                  type="button"
                   onClick={() => setApiError(null)}
                   className="text-xs text-slate-400 hover:text-slate-200 underline focus-visible:ring-2 focus-visible:ring-rose-500"
                 >
@@ -248,6 +244,11 @@ export default function App() {
           </div>
         ) : (
           <div className="max-w-3xl mx-auto">
+            {isDemo && (
+              <aside role="note" aria-label="Sample scenario notice" className="mb-4 p-4 rounded-2xl bg-amber-950/50 border border-amber-500/50 text-amber-100 text-xs leading-relaxed">
+                <strong className="font-black uppercase tracking-wide">Sample scenario</strong>: this is a pre-written example, not generated for your situation. It is not a medical assessment. For a real situation, describe it above or call emergency services.
+              </aside>
+            )}
             <GuidanceResult
               data={guidanceData}
               onNewAssessment={handleReset}
@@ -263,9 +264,9 @@ export default function App() {
             <div>
               <h2 id="contacts-heading" className="text-sm sm:text-base font-bold text-white flex items-center space-x-2">
                 <PhoneCall className="w-4 h-4 text-rose-400" aria-hidden="true" />
-                <span>Designated Campus Emergency Contacts</span>
+                <span>Emergency Contacts</span>
               </h2>
-              <p className="text-xs text-slate-400">Direct tap-to-call emergency lines</p>
+              <p className="text-xs text-slate-400">Tap-to-call emergency lines</p>
             </div>
           </div>
 
@@ -304,6 +305,7 @@ export default function App() {
               );
             })}
           </div>
+          <p className="mt-4 text-xs text-slate-400 leading-relaxed">{CAMPUS_CONTACT_GUIDANCE}</p>
         </section>
 
       </main>

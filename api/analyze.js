@@ -165,7 +165,7 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error('SafeAid API processing error:', err.message || err);
     return res.status(500).json({
-      error: 'Unable to analyze the emergency situation right now. If someone is in danger, call emergency services (112) or campus security immediately.',
+      error: 'Unable to analyze the emergency situation right now. If someone is in danger, call emergency services right away: 112 in India, or your campus emergency number.',
       details: process.env.NODE_ENV === 'development' ? err.message : undefined
     });
   }
