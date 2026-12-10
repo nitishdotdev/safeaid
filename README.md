@@ -23,7 +23,7 @@ When an incident occurs:
 2. **Deterministic Structured First-Aid**: Google Gemini 3.6 Flash analyzes the multimodal inputs against rigorous clinical and safety rules via a strict JSON schema.
 3. **Emergency Visual Hierarchy**: The UI renders a dedicated emergency interface with **Urgency Level**, **Situation Summary**, visually dominant **WHAT TO DO NOW** steps, **DON'T (Strictly Avoid)** prohibitions, and **WATCH FOR (Red Flags)** deterioration symptoms.
 4. **Local Language Translation**: The safety guidance is translated on-demand into **Hindi (हिन्दी)**, **Bengali (বাংলা)**, and **Tamil (தமிழ்)** with zero-latency client-side caching.
-5. **Campus SOS Emergency Directory**: Instant one-tap dialers for **Campus Security**, **Campus Medical Center**, and National Emergency Dispatch (**112**).
+5. **Emergency Number Directory**: One-tap dialer for **112**, India's single emergency number. Campus numbers are not listed because they have not been verified; check your campus's official channels.
 
 ---
 
@@ -73,7 +73,7 @@ When an incident occurs:
 | **Safety Prohibitions** | Warn against harmful practices | Dedicated high-contrast **DON'T (Strictly Avoid)** section preventing dangerous actions. |
 | **Red Flag Escalation** | Clinical warning signs | Dedicated **WATCH FOR (Red Flags)** section detailing worsening symptoms. |
 | **Multilingual Support** | Regional Indian languages | Server-side Gemini translation for **Hindi, Bengali, and Tamil** with client caching. |
-| **Emergency Contacts** | Campus & national helplines | Dedicated directory for Campus Security, Campus Medical Center, and 112 with direct calling. |
+| **Emergency Contacts** | 112 (India only) | One-tap calling for 112. Verified campus numbers are not published. |
 | **Non-Diagnostic Scope** | Strict medical disclaimer | Persistent disclaimer banner, safety modals, and uncertainty disclaimers across all outputs. |
 
 ---

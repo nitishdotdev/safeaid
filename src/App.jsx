@@ -111,19 +111,10 @@ export default function App() {
       if (!response.ok || !result.success) {
         const errorMsg = result.error || 'Server encountered an issue generating emergency guidance.';
         
-        if (errorMsg.includes('GEMINI_API_KEY')) {
-          setApiError({
-            title: 'GEMINI_API_KEY Not Configured',
-            message: 'To enable live AI analysis, add your GEMINI_API_KEY to .env or Vercel Environment Variables.',
-            fallbackAvailable: true
-          });
-        } else {
-          setApiError({
-            title: 'Analysis Error',
-            message: errorMsg,
-            fallbackAvailable: true
-          });
-        }
+        setApiError({
+          title: 'Analysis unavailable',
+          message: errorMsg
+        });
       } else {
         setIsDemo(false);
         setGuidanceData(result.data);
@@ -133,7 +124,6 @@ export default function App() {
       setApiError({
         title: 'Connection Issue',
         message: 'Unable to reach the SafeAid server. If someone is in danger, call emergency services now: 112 in India, or your campus emergency number.',
-        fallbackAvailable: true
       });
     } finally {
       setIsLoading(false);
@@ -210,7 +200,7 @@ export default function App() {
                 <p className="text-xs text-red-200 mt-1 leading-relaxed">{apiError.message}</p>
               </div>
             </div>
-            {apiError.fallbackAvailable && (
+            {(
               <div className="pt-2 flex items-center space-x-3">
                 <button
                   type="button"

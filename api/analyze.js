@@ -3,6 +3,13 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+
+// Shown to users whenever a live AI assessment cannot be produced. Never includes server details.
+const SERVICE_UNAVAILABLE_MESSAGE =
+  'SafeAid could not produce an AI assessment right now. This is not a medical assessment. ' +
+  'If someone is in danger, call emergency services now: 112 in India, or your campus emergency number.';
+
 const SYSTEM_INSTRUCTION = `You are SafeAid, an emergency first-aid and safety companion for campus environments.
 Your goal is to provide immediate, structured, step-by-step first-aid and safety guidance based on the user's situation description and optional image.
 
@@ -97,16 +104,18 @@ export default async function handler(req, res) {
         });
       }
 
-      // Check base64 size (approx 4.5MB limit)
-      if (imageBase64.length > 6 * 1024 * 1024) {
+      const rawBase64 = imageBase64.replace(/^data:[^;]+;base64,/, '');
+      // Approximate decoded size: each 4 base64 characters encode 3 bytes
+      const approxBytes = Math.floor((rawBase64.length * 3) / 4);
+      if (approxBytes > MAX_IMAGE_BYTES) {
         return res.status(400).json({
-          error: 'Uploaded image exceeds the maximum limit of 4 MB.'
+          error: 'Uploaded image exceeds the maximum size of 4 MB.'
         });
       }
 
       validatedImagePart = {
         inlineData: {
-          data: imageBase64.replace(/^data:image\/\w+;base64,/, ''),
+          data: rawBase64,
           mimeType: imageMimeType
         }
       };
@@ -114,9 +123,9 @@ export default async function handler(req, res) {
 
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-      return res.status(500).json({
-        error: 'GEMINI_API_KEY environment variable is not configured on the server. Please check your .env or Vercel settings.'
-      });
+      // Log details server-side only; never expose configuration names to users.
+      console.error('SafeAid configuration error: GEMINI_API_KEY is not set.');
+      return res.status(503).json({ error: SERVICE_UNAVAILABLE_MESSAGE });
     }
 
     const genAI = new GoogleGenerativeAI(apiKey);
@@ -164,9 +173,6 @@ export default async function handler(req, res) {
 
   } catch (err) {
     console.error('SafeAid API processing error:', err.message || err);
-    return res.status(500).json({
-      error: 'Unable to analyze the emergency situation right now. If someone is in danger, call emergency services right away: 112 in India, or your campus emergency number.',
-      details: process.env.NODE_ENV === 'development' ? err.message : undefined
-    });
+    return res.status(503).json({ error: SERVICE_UNAVAILABLE_MESSAGE });
   }
 }

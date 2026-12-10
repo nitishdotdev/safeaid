@@ -112,7 +112,7 @@ test('6. Oversized Image Rejection (> 4MB)', async () => {
 
   assert.equal(res.getStatusCode(), 400);
   const data = res.getData();
-  assert.ok(data.error.includes('exceeds the maximum limit'));
+  assert.ok(data.error.includes('exceeds the maximum size of 4 MB'));
 });
 
 test('7. Missing Guidance in Translation Request Rejection', async () => {
@@ -180,9 +180,10 @@ test('10. Gemini API Key Missing or Unconfigured Error Handling', async () => {
   });
   await analyzeHandler(req, res);
 
-  assert.equal(res.getStatusCode(), 500);
+  assert.equal(res.getStatusCode(), 503);
   const data = res.getData();
-  assert.ok(data.error.includes('GEMINI_API_KEY'));
+  assert.ok(!data.error.includes('GEMINI_API_KEY'), 'Must not expose configuration names');
+  assert.ok(data.error.includes('This is not a medical assessment'));
 
   // Restore key
   if (origKey) process.env.GEMINI_API_KEY = origKey;
@@ -273,11 +274,31 @@ test('R5. API failures return a non-assessment error and never guidance data', a
   try {
     const { req, res } = createMockReqRes({ body: { description: 'cut on hand' } });
     await analyzeHandler(req, res);
-    assert.equal(res.getStatusCode(), 500);
+    assert.equal(res.getStatusCode(), 503);
+    assert.doesNotMatch(res.getData().error, /GEMINI|env|Vercel/i, 'Config details must not leak');
     const data = res.getData();
     assert.equal(data.success, undefined, 'Failure must not be marked successful');
     assert.equal(data.data, undefined, 'Failure must not include assessment data');
     assert.equal(typeof data.error, 'string', 'Failure must return an error message');
+  } finally {
+    if (prev !== undefined) process.env.GEMINI_API_KEY = prev;
+  }
+});
+
+test('R6. Oversized images are rejected with the 4 MB message', async () => {
+  const { req, res } = createMockReqRes({ body: { description: 'burn', imageBase64: 'A'.repeat(6 * 1024 * 1024), imageMimeType: 'image/png' } });
+  await analyzeHandler(req, res);
+  assert.equal(res.getStatusCode(), 400);
+  assert.match(res.getData().error, /4 MB/);
+});
+
+test('R7. Images within the 4 MB limit pass validation (reach the key check)', async () => {
+  const prev = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  try {
+    const { req, res } = createMockReqRes({ body: { description: 'burn', imageBase64: 'A'.repeat(3 * 1024 * 1024), imageMimeType: 'image/png' } });
+    await analyzeHandler(req, res);
+    assert.equal(res.getStatusCode(), 503);
   } finally {
     if (prev !== undefined) process.env.GEMINI_API_KEY = prev;
   }
