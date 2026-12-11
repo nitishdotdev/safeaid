@@ -1,19 +1,39 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/shield.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="SafeAid - Accessible Multimodal Campus First-Aid & Emergency Safety Companion powered by Gemini" />
-    <meta name="theme-color" content="#0F172A" />
-    <title>SafeAid — Campus Health & Emergency Safety Companion</title>
-    <!-- Inter Font -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SafeAid | Campus First-Aid Information</title>
+    <meta name="description" content="Explore informational first-aid assistance, labeled sample scenarios and emergency contacts for India.">
+    <meta name="theme-color" content="#020617">
+    <link rel="icon" href="/shield.svg" type="image/svg+xml">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="canonical" href="https://getsafeaid.vercel.app/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="SafeAid | Campus First-Aid Information">
+    <meta property="og:description" content="Explore informational first-aid assistance, labeled sample scenarios and emergency contacts for India.">
+    <meta property="og:url" content="https://getsafeaid.vercel.app/">
+    <meta property="og:image" content="https://getsafeaid.vercel.app/social.png">
+    <meta property="og:image:alt" content="SafeAid, campus first-aid information">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="SafeAid | Campus First-Aid Information">
+    <meta name="twitter:description" content="Explore informational first-aid assistance, labeled sample scenarios and emergency contacts for India.">
+    <meta name="twitter:image" content="https://getsafeaid.vercel.app/social.png">
+    <meta name="twitter:image:alt" content="SafeAid, campus first-aid information">
   </head>
-  <body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased selection:bg-rose-500 selection:text-white">
-    <div id="root"></div>
+  <body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+    <div id="root">
+      <main class="max-w-3xl mx-auto p-6" itemscope itemtype="https://schema.org/WebApplication">
+        <h1 itemprop="name">SafeAid</h1>
+        <p itemprop="description">Informational campus first-aid assistance with educational sample scenarios.</p>
+        <p>If someone is in immediate danger, call emergency services. In India, <a href="tel:112">call 112</a>. Elsewhere, use your local emergency number.</p>
+        <nav aria-label="Information">
+          <a href="/about.html">About and limitations</a>
+          <a href="/emergency-contacts.html">Emergency contacts</a>
+          <a href="/privacy.html">Privacy</a>
+        </nav>
+      </main>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

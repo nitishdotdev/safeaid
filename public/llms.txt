@@ -1,0 +1,9 @@
+# SafeAid
+
+> Informational first-aid assistance and educational demonstrations. Contact local emergency services in an emergency.
+
+## Public information
+- [SafeAid](https://getsafeaid.vercel.app/): Explore informational first-aid assistance, labeled sample scenarios and emergency contacts for India.
+- [About SafeAid](https://getsafeaid.vercel.app/about.html): Learn how SafeAid uses AI, where it can fail, and when to contact emergency services.
+- [Emergency Contacts](https://getsafeaid.vercel.app/emergency-contacts.html): Find India’s 112 emergency number and learn where to verify campus emergency contacts.
+- [Privacy](https://getsafeaid.vercel.app/privacy.html): See what SafeAid sends to Google Gemini and how SafeAid handles descriptions, images, and operational logs.

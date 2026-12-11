@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /api/
+
+Sitemap: https://getsafeaid.vercel.app/sitemap.xml
