@@ -31,6 +31,24 @@ function mountApi(server) {
   });
 }
 
+function mountPublicPages(server) {
+  const pages = new Map(deployment.rewrites.map(({ source, destination }) => [source, destination]));
+  const aliases = new Map(Array.from(pages, ([source, destination]) => [destination, source]));
+  server.middlewares.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    const pathname = req.url.split('?')[0];
+    const query = req.url.slice(pathname.length);
+    const canonical = aliases.get(pathname);
+    if (canonical) {
+      res.writeHead(308, { Location: canonical + query });
+      return res.end();
+    }
+    const file = pages.get(pathname);
+    if (file) req.url = file + query;
+    next();
+  });
+}
+
 function mountFallback(server) {
   return () => server.middlewares.use((req, res, next) => {
     if (req.url.split('?')[0] === '/index.html') return next();
@@ -45,6 +63,7 @@ function mountPreview(server) {
     for (const { key, value } of deployment.headers[0].headers) res.setHeader(key, value);
     next();
   });
+  mountPublicPages(server);
   mountApi(server);
   return mountFallback(server);
 }
@@ -52,6 +71,6 @@ function mountPreview(server) {
 export default defineConfig({
   appType: 'mpa',
   build: { assetsInlineLimit: 0 },
-  plugins: [react(), { name: 'local-api', configureServer(server) { mountApi(server); return mountFallback(server); }, configurePreviewServer: mountPreview }],
+  plugins: [react(), { name: 'local-api', configureServer(server) { mountPublicPages(server); mountApi(server); return mountFallback(server); }, configurePreviewServer: mountPreview }],
   server: { port: 5173, strictPort: true }
 });

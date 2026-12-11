@@ -1,9 +1,10 @@
+import { readdirSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import axe from 'axe-core';
 import sharp from 'sharp';
 
 const widths = [320, 375, 390, 414, 768, 1024, 1280, 1440];
-const pages = ['/', '/about.html', '/emergency-contacts.html', '/privacy.html'];
+const pages = ['/', '/about.html', '/emergency-contacts.html', '/privacy.html', '/faq', '/how-it-works'];
 for (const width of widths) {
   test(`navigation and layout at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -136,4 +137,75 @@ test('discovery files and homepage structured data describe canonical public con
   await expect(app.locator('[itemprop=name]')).toHaveText('SafeAid');
   await expect(app.locator('[itemprop=description]')).toBeVisible();
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', `${origin}/`);
+});
+
+test('public JSON-LD resolves canonical entities and matches visible FAQ and breadcrumbs', async ({ page, request }) => {
+  const origin = 'https://getsafeaid.vercel.app';
+  const seen = new Map();
+  const htmlErrors = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') htmlErrors.push(message.text());
+  });
+  for (const path of pages) {
+    const url = origin + path;
+    await page.goto(path);
+    await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
+    const { '@context': context, '@graph': graph } = JSON.parse(
+      await page.locator('script[type="application/ld+json"]').textContent()
+    );
+    expect(context).toBe('https://schema.org');
+    const nodes = new Map(graph.map((node) => [node['@id'], node]));
+    expect(nodes.size).toBe(graph.length);
+    for (const [id, node] of nodes) {
+      expect(id).toMatch(/^https:\/\/getsafeaid\.vercel\.app\//);
+      if (seen.has(id)) expect(node).toEqual(seen.get(id));
+      seen.set(id, node);
+      for (const relation of ['isPartOf', 'publisher', 'breadcrumb', 'about', 'mainEntity']) {
+        const reference = node[relation]?.['@id'];
+        if (reference) expect(nodes.has(reference)).toBe(true);
+      }
+    }
+    expect(nodes.get(origin + '/#website')['@type']).toBe('WebSite');
+    expect(nodes.get(origin + '/#organization')['@type']).toBe('Organization');
+    expect(nodes.get(origin + '/#app')['@type']).toBe('WebApplication');
+    const current = nodes.get(url + '#webpage');
+    expect(current.url).toBe(url);
+    expect(current['@type']).toBe(path === '/faq' ? 'FAQPage' : path === '/about.html' ? 'AboutPage' : 'WebPage');
+    expect(current.description).toBe(await page.locator('meta[name=description]').getAttribute('content'));
+    if (path !== '/') {
+      const crumbs = nodes.get(current.breadcrumb['@id']);
+      expect(crumbs['@type']).toBe('BreadcrumbList');
+      expect(crumbs.itemListElement.map(({ item }) => item)).toEqual([origin + '/', url]);
+      await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('[aria-current]')).toHaveText(current.name);
+    }
+    if (path === '/faq') {
+      const visible = await page.locator('main section').evaluateAll((sections) => sections.map((section) => ({
+        question: section.querySelector('h2').textContent.trim(),
+        answer: section.querySelector('p').textContent.trim()
+      })));
+      expect(visible).toHaveLength(12);
+      expect(current.mainEntity.map(({ name, acceptedAnswer }) => ({
+        question: name, answer: acceptedAnswer.text
+      }))).toEqual(visible);
+      expect(current.mainEntity.every((node) => node['@type'] === 'Question' && node.acceptedAnswer['@type'] === 'Answer')).toBe(true);
+    }
+    for (const link of await page.locator('a[href^="/"]').evaluateAll((links) => links.map((link) => link.getAttribute('href')))) {
+      expect(pages).toContain(link);
+    }
+    await expect(page.getByRole('contentinfo').getByRole('link', { name: 'FAQ', exact: true })).toHaveAttribute('href', '/faq');
+    await expect(page.getByRole('contentinfo').getByRole('link', { name: 'How it works', exact: true })).toHaveAttribute('href', '/how-it-works');
+  }
+  expect(htmlErrors).toEqual([]);
+
+  for (const path of ['/faq', '/how-it-works']) {
+    const alias = await request.get(path + '.html?ref=legacy', { maxRedirects: 0 });
+    expect(alias.status()).toBe(308);
+    expect(alias.headers().location).toBe(path + '?ref=legacy');
+  }
+
+  const names = readdirSync(new URL('../../public/', import.meta.url)).filter((name) => /^[a-f0-9]{32}\.txt$/.test(name));
+  expect(names).toHaveLength(1);
+  const verification = await request.get('/' + names[0], { maxRedirects: 0 });
+  expect(verification.status()).toBe(200);
+  expect((await verification.text()).trim()).toBe(names[0].slice(0, -4));
 });

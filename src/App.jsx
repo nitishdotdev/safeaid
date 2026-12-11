@@ -331,6 +331,8 @@ export default function App() {
             <span>— Google Prompt-Wars 2026</span>
           </div>
           <nav aria-label="Information" className="flex flex-wrap justify-center gap-3 text-slate-300">
+            <a className="underline" href="/how-it-works">How it works</a>
+            <a className="underline" href="/faq">FAQ</a>
             <a className="underline" href="/about.html">About and limitations</a>
             <a className="underline" href="/emergency-contacts.html">Emergency contacts</a>
             <a className="underline" href="/privacy.html">Privacy</a>

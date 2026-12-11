@@ -18,6 +18,16 @@
       ],
       "destination": "https://getsafeaid.vercel.app/:path*",
       "permanent": true
+    },
+    {
+      "source": "/faq.html",
+      "destination": "/faq",
+      "permanent": true
+    },
+    {
+      "source": "/how-it-works.html",
+      "destination": "/how-it-works",
+      "permanent": true
     }
   ],
   "headers": [
@@ -73,6 +83,16 @@
           "value": "noindex"
         }
       ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/faq",
+      "destination": "/faq.html"
+    },
+    {
+      "source": "/how-it-works",
+      "destination": "/how-it-works.html"
     }
   ]
 }

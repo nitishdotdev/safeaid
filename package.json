@@ -10,7 +10,8 @@
     "test": "node --test tests/**/*.test.js",
     "audit": "node scripts/security-audit.js",
     "lint": "eslint .",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "indexnow": "node scripts/indexnow.js"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",

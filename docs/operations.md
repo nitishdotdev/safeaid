@@ -28,8 +28,4 @@ If production smoke tests fail, open **Deployments**, select the previously reco
 
 ## Search
 
-The public sitemap lists the homepage and three static information pages. Check their canonical URLs, status codes, crawlable HTML, and sharing assets on the production deployment. The 404 page is excluded and requests to unknown paths must return 404. Production robots rules disallow API crawling. They do not express a separate model-training preference. Review search and training bot rules with the owner before adding vendor-specific exclusions. `llms.txt` provides supplemental links. Crawlers decide whether to use them.
-
-- **Google Search Console**. Add a URL-prefix property for `https://getsafeaid.vercel.app/`. Use the provided HTML file or meta tag and deploy the exact verification artifact. Verify ownership, then submit `https://getsafeaid.vercel.app/sitemap.xml` under **Sitemaps**. Check URL Inspection for the homepage. [Search Console verification](https://support.google.com/webmasters/answer/9008080)
-- **Bing Webmaster Tools**. Import the verified Search Console property or add the canonical URL and complete Bing's verification. Submit the canonical sitemap under **Sitemaps** and check **URL Inspection**. [Bing Webmaster Tools](https://www.bing.com/webmasters/)
-- **IndexNow**. In Bing's IndexNow setup, generate an ownership key. Serve the prescribed key file from the canonical host, verify it over HTTPS, and submit only the canonical pages that changed. Record the HTTP result and inspect diagnostics. [IndexNow documentation](https://www.indexnow.org/documentation)
+See the [discovery guide](discovery.md) for the canonical public pages, search and training crawler policies, query research, and the IndexNow command. Search Console, Bing Webmaster Tools, analytics and external verification are owner-managed. Submit IndexNow URLs only after the updated production deployment and public ownership file are verified.

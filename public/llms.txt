@@ -1,9 +1,11 @@
 # SafeAid
 
-> Informational first-aid assistance and educational demonstrations. Contact local emergency services in an emergency.
+> Informational campus first-aid assistance and educational demonstrations. Call local emergency services in an emergency.
 
 ## Public information
-- [SafeAid](https://getsafeaid.vercel.app/): Explore informational first-aid assistance, labeled sample scenarios and emergency contacts for India.
-- [About SafeAid](https://getsafeaid.vercel.app/about.html): Learn how SafeAid uses AI, where it can fail, and when to contact emergency services.
-- [Emergency Contacts](https://getsafeaid.vercel.app/emergency-contacts.html): Find India’s 112 emergency number and learn where to verify campus emergency contacts.
-- [Privacy](https://getsafeaid.vercel.app/privacy.html): See what SafeAid sends to Google Gemini and how SafeAid handles descriptions, images, and operational logs.
+- [SafeAid](https://getsafeaid.vercel.app/): Explore campus first-aid information, learn how SafeAid uses text and images, and find India’s emergency number.
+- [About SafeAid](https://getsafeaid.vercel.app/about.html): Learn what SafeAid can do, when to call emergency services, and why AI guidance cannot diagnose a condition.
+- [Emergency Contacts](https://getsafeaid.vercel.app/emergency-contacts.html): Learn when to call 112 in India and where to verify your campus emergency contacts.
+- [Privacy](https://getsafeaid.vercel.app/privacy.html): Learn what SafeAid sends to Google Gemini and how it handles incident descriptions, photos and operational logs.
+- [SafeAid FAQ](https://getsafeaid.vercel.app/faq): Find direct answers about SafeAid’s AI-assisted first-aid information, photo uploads, privacy, limits, and India’s 112 emergency number.
+- [How SafeAid Works](https://getsafeaid.vercel.app/how-it-works): See how SafeAid handles incident descriptions, optional images, AI-assisted guidance, translations and emergency escalation.
