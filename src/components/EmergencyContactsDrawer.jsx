@@ -60,7 +60,7 @@ export default function EmergencyContactsDrawer({ isOpen, onClose }) {
         </div>
 
         {/* National 112 Banner */}
-        <div className="mt-4 p-4 bg-red-950/60 border border-red-500/50 rounded-2xl flex items-center justify-between gap-3">
+        <div className="mt-4 p-4 bg-red-950/60 border border-red-500/50 rounded-2xl flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center space-x-3">
             <AlertTriangle className="w-5 h-5 text-red-400 shrink-0" aria-hidden="true" />
             <div>
@@ -70,8 +70,8 @@ export default function EmergencyContactsDrawer({ isOpen, onClose }) {
           </div>
           <a
             href="tel:112"
-            className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-black text-xs uppercase tracking-wider rounded-xl flex items-center space-x-1.5 shadow-md shadow-red-950/60 transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-white shrink-0"
-            aria-label="Call emergency number 112 in India"
+            className="min-h-11 justify-center px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-black text-xs uppercase tracking-wider rounded-xl flex items-center space-x-1.5 shadow-md shadow-red-950/60 transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-white shrink-0"
+            aria-label="Call 112 in India"
           >
             <Phone className="w-3.5 h-3.5 fill-white" />
             <span>Call 112</span>

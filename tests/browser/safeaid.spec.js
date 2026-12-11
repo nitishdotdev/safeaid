@@ -20,13 +20,20 @@ for (const width of widths) {
 }
 
 test('offline escalation, labeled demo, keyboard-modal focus and emergency link', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
   await page.goto('/');
   const opener = page.getByRole('button', { name: 'SOS Contacts' });
   await opener.focus();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('a[href="tel:112"]').first()).toBeVisible();
+  const emergencyLink = dialog.getByRole('link', { name: 'Call 112 in India' });
+  await expect(emergencyLink).toHaveAttribute('href', 'tel:112');
+  expect(await emergencyLink.evaluate((link) => {
+    const card = link.parentElement.getBoundingClientRect();
+    const button = link.getBoundingClientRect();
+    return button.left >= card.left && button.right <= card.right;
+  })).toBe(true);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(opener).toBeFocused();
