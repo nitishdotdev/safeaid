@@ -118,3 +118,22 @@ test('mocked successful guidance can be translated and switched back to English'
   await page.getByRole('button', { name: 'Translate to English' }).click();
   await expect(page.getByText(data.situation_summary)).toBeVisible();
 });
+
+test('discovery files and homepage structured data describe canonical public content', async ({ page, request }) => {
+  const origin = 'https://getsafeaid.vercel.app';
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  const entries = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
+  expect(entries.sort()).toEqual(pages.map((path) => origin + path).sort());
+
+  const robots = await (await request.get('/robots.txt')).text();
+  expect(robots).toMatch(/^Disallow: \/api\/$/m);
+  expect(robots).toContain(`Sitemap: ${origin}/sitemap.xml`);
+  const llms = await (await request.get('/llms.txt')).text();
+  for (const url of entries) expect(llms).toContain(`(${url})`);
+
+  await page.goto('/');
+  const app = page.locator('[itemscope][itemtype="https://schema.org/WebApplication"]');
+  await expect(app.locator('[itemprop=name]')).toHaveText('SafeAid');
+  await expect(app.locator('[itemprop=description]')).toBeVisible();
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', `${origin}/`);
+});

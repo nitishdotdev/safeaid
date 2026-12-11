@@ -171,3 +171,64 @@ test('local translation and analysis have distinct minute budgets', async (t) =>
   }
   assert.equal((await call(translate, { guidance, targetLanguage: 'hi' }, { socket })).code, 429);
 });
+
+test('Gemini fetch receives a bounded signal and times out without retrying', async (t) => {
+  const deadline = new AbortController();
+  const timeout = t.mock.method(AbortSignal, 'timeout', () => deadline.signal);
+  const upstream = mockModel(t, async (_url, { signal }) => {
+    assert.equal(signal.aborted, false);
+    const aborted = new Promise((_, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    });
+    deadline.abort(new DOMException('synthetic timeout', 'TimeoutError'));
+    return aborted;
+  });
+  const response = await call(analyze, { description: 'Synthetic scratch' });
+  assert.equal(response.code, 504);
+  assert.equal(response.data.data, undefined);
+  assert.deepEqual(timeout.mock.calls.map(({ arguments: args }) => args), [[12_000]]);
+  assert.equal(upstream.mock.callCount(), 1);
+});
+
+test('accepted JPEG, PNG and WebP uploads reach the provider boundary', async (t) => {
+  const upstream = mockModel(t, (_url, { body }) => {
+    const { inlineData } = JSON.parse(body).contents[0].parts[1];
+    assert.equal(inlineData.mimeType, 'image/jpeg');
+    return output(assessment);
+  });
+  for (const format of ['jpeg', 'png', 'webp']) {
+    const fixture = await sharp({ create: { width: 12, height: 12, channels: 3, background: 'red' } })
+      .toFormat(format).toBuffer();
+    const response = await call(analyze, {
+      imageBase64: `data:image/${format};base64,${fixture.toString('base64')}`,
+      imageMimeType: `image/${format}`
+    });
+    assert.equal(response.code, 200);
+  }
+  assert.equal(upstream.mock.callCount(), 3);
+});
+
+test('logs use operational fields even when the provider reflects sensitive input', async (t) => {
+  const warnings = t.mock.method(console, 'warn', () => {});
+  const infos = t.mock.method(console, 'info', () => {});
+  const errors = t.mock.method(console, 'error', () => {});
+  const marker = 'synthetic private marker';
+  const upstream = mockModel(t, () => new Response(marker, { status: 503 }));
+  const failure = await call(analyze, { description: marker });
+  assert.equal(failure.code, 503);
+  assert.doesNotMatch(JSON.stringify(failure), new RegExp(marker));
+  upstream.mock.mockImplementation(() => output({ ...assessment, situation_summary: marker }));
+  assert.equal((await call(analyze, { description: marker })).code, 200);
+
+  const events = [warnings, infos].map((logger) => {
+    assert.equal(logger.mock.callCount(), 1);
+    const [line] = logger.mock.calls[0].arguments;
+    return JSON.parse(line);
+  });
+  assert.deepEqual(Object.keys(events[0]).sort(), ['event', 'ms', 'route', 'status']);
+  assert.deepEqual(Object.keys(events[1]).sort(), ['event', 'ms', 'route']);
+  assert.equal(events[0].status, 503);
+  assert.equal(events[1].route, 'analyze');
+  assert.doesNotMatch(JSON.stringify(events), new RegExp(marker));
+  assert.equal(errors.mock.callCount(), 0);
+});
