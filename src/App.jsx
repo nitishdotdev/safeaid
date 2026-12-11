@@ -7,6 +7,7 @@ import TriageForm from './components/TriageForm';
 import GuidanceResult from './components/GuidanceResult';
 import Toast from './components/Toast';
 import { EMERGENCY_CONTACTS, CAMPUS_CONTACT_GUIDANCE } from './constants/emergencyContacts';
+import { detectsEmergency, EMERGENCY_MESSAGE } from '../shared/limits.js';
 import { MOCK_DEMOS } from './constants/mockDemos';
 import { 
   Shield, 
@@ -14,7 +15,6 @@ import {
   Sparkles, 
   PhoneCall, 
   AlertTriangle,
-  Stethoscope,
   Ambulance
 } from 'lucide-react';
 
@@ -29,6 +29,7 @@ export default function App() {
   const [imageBase64, setImageBase64] = useState(null);
   const [imageMimeType, setImageMimeType] = useState(null);
   
+  const [escalation, setEscalation] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [guidanceData, setGuidanceData] = useState(null);
   const [apiError, setApiError] = useState(null);
@@ -53,6 +54,7 @@ export default function App() {
 
   // Reset Assessment
   const handleReset = () => {
+    setEscalation(false);
     setCategory('');
     setDescription('');
     setImageBase64(null);
@@ -64,6 +66,8 @@ export default function App() {
 
   // Load Preset Demo Scenario
   const handleLoadDemo = (demo) => {
+    if (isLoading) return;
+    setEscalation(false);
     setCategory(demo.category);
     setDescription(demo.description);
     setImageBase64(null);
@@ -79,6 +83,7 @@ export default function App() {
 
   // Submit Emergency Guidance Request
   const handleSubmit = async () => {
+    if (isLoading) return;
     // 1. Validate Input
     if (!description.trim() && !category && !imageBase64) {
       setToast({
@@ -88,6 +93,12 @@ export default function App() {
       return;
     }
 
+    const emergency = detectsEmergency(description);
+    setEscalation(emergency);
+    if (emergency) {
+      setApiError(null);
+      return;
+    }
     setIsLoading(true);
     setGuidanceData(null);
     setApiError(null);
@@ -95,6 +106,7 @@ export default function App() {
     try {
       const response = await fetch('/api/analyze', {
         method: 'POST',
+        signal: AbortSignal.timeout(20_000),
         headers: {
           'Content-Type': 'application/json'
         },
@@ -115,15 +127,16 @@ export default function App() {
           title: 'Analysis unavailable',
           message: errorMsg
         });
+      } else if (result.escalation) {
+        setEscalation(true);
       } else {
         setIsDemo(false);
         setGuidanceData(result.data);
       }
-    } catch (err) {
-      console.error('Fetch error:', err);
+    } catch {
       setApiError({
         title: 'Connection Issue',
-        message: 'Unable to reach the SafeAid server. If someone is in danger, call emergency services now: 112 in India, or your campus emergency number.',
+        message: 'Unable to reach the SafeAid server. If someone is in danger, call emergency services now: 112 in India, or your local emergency number elsewhere.',
       });
     } finally {
       setIsLoading(false);
@@ -131,7 +144,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-rose-500 selection:text-white">
+    <div itemScope itemType="https://schema.org/WebApplication" className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-rose-500 selection:text-white">
       {/* Skip to Main Content Accessibility Link */}
       <a
         href="#main-content"
@@ -152,6 +165,14 @@ export default function App() {
       {/* Main Landmark */}
       <main id="main-content" tabIndex={-1} className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8 focus:outline-none">
         
+        {escalation && (
+          <aside role="alert" className="max-w-3xl mx-auto rounded-2xl border border-red-500 bg-red-950 p-4 text-white">
+            <h2 className="font-bold">Possible emergency</h2>
+            <p>{EMERGENCY_MESSAGE}</p>
+            <a className="inline-block py-2 underline" href="tel:112">Call 112 (India)</a>
+          </aside>
+        )}
+        {guidanceData && <h1 className="sr-only">SafeAid guidance</h1>}
         {/* Hero Section */}
         {!guidanceData && (
           <section aria-labelledby="hero-title" className="text-center max-w-3xl mx-auto pt-2 pb-2 space-y-3">
@@ -164,8 +185,8 @@ export default function App() {
               Rapid, structured guidance during <span className="text-transparent bg-clip-text bg-gradient-to-r from-rose-400 via-red-400 to-amber-300">campus emergencies.</span>
             </h1>
 
-            <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed font-normal">
-              Describe the incident or upload an image. Gemini generates prioritized action steps, critical precautions, and emergency translations.
+            <p itemProp="description" className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed font-normal">
+              Describe the incident or upload an image. Gemini can offer general first-aid information. Photos provide limited context. Call emergency services immediately if anyone is in danger.
             </p>
 
             {/* Quick Test Scenarios */}
@@ -176,6 +197,7 @@ export default function App() {
                   key={demo.id}
                   type="button"
                   onClick={() => handleLoadDemo(demo)}
+                  disabled={isLoading}
                   className="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-800 hover:border-slate-700 text-xs font-semibold transition-colors flex items-center space-x-1.5 focus-visible:ring-2 focus-visible:ring-rose-500"
                 >
                   <Activity className="w-3 h-3 text-rose-400" aria-hidden="true" />
@@ -236,7 +258,7 @@ export default function App() {
           <div className="max-w-3xl mx-auto">
             {isDemo && (
               <aside role="note" aria-label="Sample scenario notice" className="mb-4 p-4 rounded-2xl bg-amber-950/50 border border-amber-500/50 text-amber-100 text-xs leading-relaxed">
-                <strong className="font-black uppercase tracking-wide">Sample scenario</strong>: this is a pre-written example, not generated for your situation. It is not a medical assessment. For a real situation, describe it above or call emergency services.
+                <strong className="font-black uppercase tracking-wide">Sample scenario</strong>: this is a pre-written example, not generated for your situation. It is not a medical assessment. For a real situation, start a new assessment or call local emergency services if anyone is in danger.
               </aside>
             )}
             <GuidanceResult
@@ -301,13 +323,18 @@ export default function App() {
       </main>
 
       {/* Global Footer */}
-      <footer className="mt-12 border-t border-slate-900 bg-slate-950 py-6 text-center text-xs text-slate-500">
+      <footer className="mt-12 border-t border-slate-900 bg-slate-950 py-6 text-center text-xs text-slate-400">
         <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <div className="flex items-center space-x-2">
             <Shield className="w-4 h-4 text-rose-500" aria-hidden="true" />
             <span className="font-bold text-slate-400">SafeAid</span>
             <span>— Google Prompt-Wars 2026</span>
           </div>
+          <nav aria-label="Information" className="flex flex-wrap justify-center gap-3 text-slate-300">
+            <a className="underline" href="/about.html">About and limitations</a>
+            <a className="underline" href="/emergency-contacts.html">Emergency contacts</a>
+            <a className="underline" href="/privacy.html">Privacy</a>
+          </nav>
           <p className="text-[11px] text-slate-400">
             Assistive non-diagnostic first-aid companion powered by Google Gemini.
           </p>

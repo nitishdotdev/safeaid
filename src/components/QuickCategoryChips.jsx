@@ -15,7 +15,7 @@ export default function QuickCategoryChips({ selectedCategory, onSelectCategory 
   return (
     <fieldset className="border-0 p-0 m-0">
       <legend className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-        1. Select Incident Category <span className="text-slate-500 font-normal lowercase">(optional quick-start)</span>
+        1. Select Incident Category <span className="text-slate-400 font-normal lowercase">(optional quick-start)</span>
       </legend>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5">
         {QUICK_CATEGORIES.map((cat) => {

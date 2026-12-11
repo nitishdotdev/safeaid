@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import healthHandler from '../api/health.js';
@@ -9,9 +10,11 @@ import { EMERGENCY_CONTACTS, CAMPUS_CONTACT_GUIDANCE } from '../src/constants/em
 import { readFileSync } from 'node:fs';
 import { SUPPORTED_LANGUAGES } from '../src/constants/languages.js';
 
+let testAddress = 0;
+
 // Helper to mock req/res for Vercel serverless function testing
 function createMockReqRes({ method = 'POST', body = {}, headers = {} } = {}) {
-  const req = { method, body, headers };
+  const req = { method, body, headers: { 'content-type': 'application/json', ...headers }, socket: { remoteAddress: `127.0.0.${++testAddress}` } };
   let statusCode = 200;
   let responseData = null;
 
@@ -98,7 +101,7 @@ test('5. Invalid Image MIME Type Rejection', async () => {
   assert.ok(data.error.includes('Invalid image format'));
 });
 
-test('6. Oversized Image Rejection (> 4MB)', async () => {
+test('6. Oversized Request Rejection (> 4.25 MB)', async () => {
   const largeBase64 = 'a'.repeat(7 * 1024 * 1024);
   const { req, res } = createMockReqRes({
     method: 'POST',
@@ -110,9 +113,9 @@ test('6. Oversized Image Rejection (> 4MB)', async () => {
   });
   await analyzeHandler(req, res);
 
-  assert.equal(res.getStatusCode(), 400);
+  assert.equal(res.getStatusCode(), 413);
   const data = res.getData();
-  assert.ok(data.error.includes('exceeds the maximum size of 4 MB'));
+  assert.ok(data.error.includes('Request is too large'));
 });
 
 test('7. Missing Guidance in Translation Request Rejection', async () => {
@@ -285,18 +288,19 @@ test('R5. API failures return a non-assessment error and never guidance data', a
   }
 });
 
-test('R6. Oversized images are rejected with the 4 MB message', async () => {
+test('R6. Oversized images are rejected with the body-size response', async () => {
   const { req, res } = createMockReqRes({ body: { description: 'burn', imageBase64: 'A'.repeat(6 * 1024 * 1024), imageMimeType: 'image/png' } });
   await analyzeHandler(req, res);
-  assert.equal(res.getStatusCode(), 400);
-  assert.match(res.getData().error, /4 MB/);
+  assert.equal(res.getStatusCode(), 413);
+  assert.match(res.getData().error, /too large/);
 });
 
-test('R7. Images within the 4 MB limit pass validation (reach the key check)', async () => {
+test('R7. Valid images within the 3 MiB limit pass validation (reach the key check)', async () => {
   const prev = process.env.GEMINI_API_KEY;
   delete process.env.GEMINI_API_KEY;
   try {
-    const { req, res } = createMockReqRes({ body: { description: 'burn', imageBase64: 'A'.repeat(3 * 1024 * 1024), imageMimeType: 'image/png' } });
+    const image = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'red' } }).png().toBuffer();
+    const { req, res } = createMockReqRes({ body: { description: 'burn', imageBase64: image.toString('base64'), imageMimeType: 'image/png' } });
     await analyzeHandler(req, res);
     assert.equal(res.getStatusCode(), 503);
   } finally {

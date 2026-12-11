@@ -11,7 +11,7 @@ export default function UrgencyBadge({ level, emergencyRequired }) {
       icon: AlertOctagon,
       iconColor: 'text-red-400',
       tagBg: 'bg-red-600 text-white',
-      description: 'Immediate emergency dispatch required. Call 112 or alert campus security without delay.'
+      description: 'Immediate emergency dispatch required. Call your local emergency number now. In India, call 112.'
     },
     CRITICAL: {
       label: 'Emergency / Critical',
@@ -19,7 +19,7 @@ export default function UrgencyBadge({ level, emergencyRequired }) {
       icon: AlertOctagon,
       iconColor: 'text-red-400',
       tagBg: 'bg-red-600 text-white',
-      description: 'Immediate emergency dispatch required. Call 112 or alert campus security without delay.'
+      description: 'Immediate emergency dispatch required. Call your local emergency number now. In India, call 112.'
     },
     HIGH: {
       label: 'High Urgency',

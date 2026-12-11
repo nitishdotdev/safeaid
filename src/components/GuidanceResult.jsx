@@ -49,6 +49,7 @@ export default function GuidanceResult({ data, onNewAssessment, onOpenEmergencyC
     try {
       const response = await fetch('/api/translate', {
         method: 'POST',
+        signal: AbortSignal.timeout(20_000),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           guidance: {
@@ -74,8 +75,7 @@ export default function GuidanceResult({ data, onNewAssessment, onOpenEmergencyC
         const errorMsg = result.error || 'Translation temporarily unavailable.';
         if (onError) onError(errorMsg);
       }
-    } catch (err) {
-      console.error('Translation network error:', err);
+    } catch {
       if (onError) onError('Unable to connect to translation service.');
     } finally {
       setIsTranslating(false);
@@ -123,7 +123,7 @@ export default function GuidanceResult({ data, onNewAssessment, onOpenEmergencyC
                 Urgent Action Recommended
               </h2>
               <p className="text-xs text-red-200 mt-0.5">
-                Dispatch or peer notification needed. Call 112 (India) or your campus emergency number immediately.
+                Call local emergency services immediately. In India, call 112.
               </p>
             </div>
           </div>
@@ -133,7 +133,7 @@ export default function GuidanceResult({ data, onNewAssessment, onOpenEmergencyC
             className="w-full sm:w-auto px-5 py-3 bg-red-600 hover:bg-red-500 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-lg transition-transform active:scale-95 whitespace-nowrap flex items-center justify-center space-x-2 border border-red-400/40 focus-visible:ring-2 focus-visible:ring-white"
             aria-label="View and dial emergency contacts"
           >
-            <span>Dial SOS (112)</span>
+            <span>Emergency contacts</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </aside>
@@ -155,7 +155,7 @@ export default function GuidanceResult({ data, onNewAssessment, onOpenEmergencyC
 
           {/* Language Selection Tabs */}
           <div
-            role="tablist"
+            role="group"
             aria-label="Select guidance language"
             className="flex items-center space-x-1 bg-slate-950 p-1.5 rounded-2xl border border-slate-800"
           >
@@ -165,8 +165,7 @@ export default function GuidanceResult({ data, onNewAssessment, onOpenEmergencyC
               return (
                 <button
                   key={lang.code}
-                  role="tab"
-                  aria-selected={isActive}
+                  aria-pressed={isActive}
                   type="button"
                   onClick={() => handleLanguageChange(lang.code)}
                   disabled={isTranslating}

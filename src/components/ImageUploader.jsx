@@ -1,8 +1,7 @@
 import React, { useRef } from 'react';
 import { Camera, X, Image as ImageIcon, RefreshCw } from 'lucide-react';
 
-const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB
+import { IMAGE_TYPES, MAX_IMAGE_BYTES } from '../../shared/limits.js';
 
 export default function ImageUploader({ imageBase64, imageMimeType, onImageSelected, onClearImage, onError }) {
   const fileInputRef = useRef(null);
@@ -11,15 +10,15 @@ export default function ImageUploader({ imageBase64, imageMimeType, onImageSelec
     if (!file) return;
 
     // Validate MIME type
-    if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-      onError('Unsupported file type. Please upload a JPG, PNG, or WebP image.');
+    if (!IMAGE_TYPES.includes(file.type)) {
+      onError('Unsupported file type. Please upload a JPEG, PNG, or WebP image. Convert HEIC/HEIF first.');
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
 
-    // Validate file size (< 4 MB)
-    if (file.size > MAX_FILE_SIZE_BYTES) {
-      onError('Image size exceeds 4 MB. Please upload a smaller image.');
+    // Validate file size (< 3 MiB)
+    if (file.size > MAX_IMAGE_BYTES) {
+      onError('Image size exceeds 3 MiB. Please upload a smaller image.');
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
@@ -56,21 +55,12 @@ export default function ImageUploader({ imageBase64, imageMimeType, onImageSelec
 
   return (
     <div>
-      <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-        3. Visual Evidence <span className="text-slate-500 font-normal lowercase">(optional photo of wound or hazard)</span>
-      </label>
+      <p className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+        3. Visual Evidence <span className="text-slate-400 font-normal lowercase">(optional photo of wound or hazard)</span>
+      </p>
 
       {!imageBase64 ? (
-        <div
-          onClick={() => fileInputRef.current?.click()}
-          onDrop={handleDrop}
-          onDragOver={handleDragOver}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click(); }}
-          tabIndex={0}
-          role="button"
-          aria-label="Upload photo of incident or hazard"
-          className="cursor-pointer border-2 border-dashed border-slate-800 hover:border-slate-700 bg-slate-950/60 hover:bg-slate-900/80 rounded-2xl p-5 sm:p-6 text-center transition-all group focus:border-rose-500 focus:outline-none"
-        >
+        <div onDrop={handleDrop} onDragOver={handleDragOver}>
           <input
             ref={fileInputRef}
             type="file"
@@ -78,14 +68,21 @@ export default function ImageUploader({ imageBase64, imageMimeType, onImageSelec
             onChange={handleFileChange}
             className="hidden"
           />
-          <div className="w-12 h-12 rounded-2xl bg-slate-800/80 group-hover:bg-slate-800 text-slate-400 group-hover:text-rose-400 flex items-center justify-center mx-auto mb-3 transition-colors border border-slate-700/60">
-            <Camera className="w-6 h-6" />
-          </div>
-          <p className="text-sm font-semibold text-slate-200 group-hover:text-white">
-            Click to upload or drag & drop photo
-          </p>
-          <p className="text-xs text-slate-500 mt-1">
-            JPG, PNG, or WebP • Max 4 MB • Processed in-memory
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            aria-describedby="photo-upload-limits"
+            className="block w-full cursor-pointer border-2 border-dashed border-slate-800 hover:border-slate-700 bg-slate-950/60 hover:bg-slate-900/80 rounded-2xl p-5 sm:p-6 text-center transition-all group focus:border-rose-500"
+          >
+            <span aria-hidden="true" className="w-12 h-12 rounded-2xl bg-slate-800/80 group-hover:bg-slate-800 text-slate-400 group-hover:text-rose-400 flex items-center justify-center mx-auto mb-3 transition-colors border border-slate-700/60">
+              <Camera className="w-6 h-6" />
+            </span>
+            <span className="text-sm font-semibold text-slate-200 group-hover:text-white">
+              Click to upload or drag &amp; drop photo
+            </span>
+          </button>
+          <p id="photo-upload-limits" className="text-xs text-slate-400 mt-2">
+            JPEG, PNG, or WebP. Maximum 3 MiB.
           </p>
         </div>
       ) : (
@@ -111,7 +108,8 @@ export default function ImageUploader({ imageBase64, imageMimeType, onImageSelec
               type="file"
               accept="image/jpeg,image/png,image/webp"
               onChange={handleFileChange}
-              className="hidden"
+              onClick={(event) => event.stopPropagation()}
+            className="hidden"
             />
             <button
               type="button"
