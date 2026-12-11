@@ -11,13 +11,13 @@ export default function DisclaimerBanner({ onLearnMore }) {
         <div className="flex items-center space-x-2.5">
           <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
           <p className="leading-snug">
-            <strong className="font-bold text-amber-300">Non-Diagnostic First-Aid Tool:</strong> SafeAid provides assistive first-aid guidance only. In severe emergencies, call <strong>112</strong> immediately.
+            <strong className="font-bold text-amber-300">Non-Diagnostic First-Aid Tool:</strong> SafeAid provides assistive first-aid guidance only. If someone is in immediate danger, call your local emergency number. In India, call <a className="font-bold underline" href="tel:112">112</a>.
           </p>
         </div>
         <button
           onClick={onLearnMore}
           className="text-xs text-amber-300 hover:text-amber-100 underline font-semibold ml-3 whitespace-nowrap hidden sm:inline-block focus-visible:ring-2 focus-visible:ring-amber-400"
-          aria-label="Learn more about the non-diagnostic safety disclaimer"
+          aria-label="Details about SafeAid’s safety limitations"
         >
           Details
         </button>

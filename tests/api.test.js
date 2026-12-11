@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import healthHandler from '../api/health.js';
@@ -5,12 +6,15 @@ import analyzeHandler from '../api/analyze.js';
 import translateHandler from '../api/translate.js';
 import { MOCK_DEMOS } from '../src/constants/mockDemos.js';
 import { QUICK_CATEGORIES } from '../src/constants/categories.js';
-import { EMERGENCY_CONTACTS } from '../src/constants/emergencyContacts.js';
+import { EMERGENCY_CONTACTS, CAMPUS_CONTACT_GUIDANCE } from '../src/constants/emergencyContacts.js';
+import { readFileSync } from 'node:fs';
 import { SUPPORTED_LANGUAGES } from '../src/constants/languages.js';
+
+let testAddress = 0;
 
 // Helper to mock req/res for Vercel serverless function testing
 function createMockReqRes({ method = 'POST', body = {}, headers = {} } = {}) {
-  const req = { method, body, headers };
+  const req = { method, body, headers: { 'content-type': 'application/json', ...headers }, socket: { remoteAddress: `127.0.0.${++testAddress}` } };
   let statusCode = 200;
   let responseData = null;
 
@@ -97,7 +101,7 @@ test('5. Invalid Image MIME Type Rejection', async () => {
   assert.ok(data.error.includes('Invalid image format'));
 });
 
-test('6. Oversized Image Rejection (> 4MB)', async () => {
+test('6. Oversized Request Rejection (> 4.25 MB)', async () => {
   const largeBase64 = 'a'.repeat(7 * 1024 * 1024);
   const { req, res } = createMockReqRes({
     method: 'POST',
@@ -109,9 +113,9 @@ test('6. Oversized Image Rejection (> 4MB)', async () => {
   });
   await analyzeHandler(req, res);
 
-  assert.equal(res.getStatusCode(), 400);
+  assert.equal(res.getStatusCode(), 413);
   const data = res.getData();
-  assert.ok(data.error.includes('exceeds the maximum limit'));
+  assert.ok(data.error.includes('Request is too large'));
 });
 
 test('7. Missing Guidance in Translation Request Rejection', async () => {
@@ -179,9 +183,10 @@ test('10. Gemini API Key Missing or Unconfigured Error Handling', async () => {
   });
   await analyzeHandler(req, res);
 
-  assert.equal(res.getStatusCode(), 500);
+  assert.equal(res.getStatusCode(), 503);
   const data = res.getData();
-  assert.ok(data.error.includes('GEMINI_API_KEY'));
+  assert.ok(!data.error.includes('GEMINI_API_KEY'), 'Must not expose configuration names');
+  assert.ok(data.error.includes('This is not a medical assessment'));
 
   // Restore key
   if (origKey) process.env.GEMINI_API_KEY = origKey;
@@ -216,7 +221,7 @@ test('12. Category Presets and Prompt Starters Integrity', () => {
 });
 
 test('13. Emergency Contacts Directory Structure and Dialable URIs', () => {
-  assert.ok(EMERGENCY_CONTACTS.length >= 3, 'Must have campus security, medical center, and 112');
+  assert.ok(EMERGENCY_CONTACTS.length >= 1, 'Must include the verified 112 number');
   for (const contact of EMERGENCY_CONTACTS) {
     assert.ok(contact.id && contact.name && contact.role && contact.phone && contact.rawPhone);
     assert.match(contact.rawPhone, /^[0-9+]+$/, `Invalid raw phone number: ${contact.rawPhone}`);
@@ -229,5 +234,76 @@ test('14. Supported Languages Configuration and Flag Icons', () => {
   for (const lang of SUPPORTED_LANGUAGES) {
     assert.ok(expectedCodes.includes(lang.code), `Unexpected language code: ${lang.code}`);
     assert.ok(lang.label && lang.native && lang.flag);
+  }
+});
+
+// ---- Regression tests: unverified emergency numbers and sample-output labelling ----
+
+test('R1. Only verified emergency numbers are published (112, India)', () => {
+  const phones = EMERGENCY_CONTACTS.map((c) => c.rawPhone);
+  assert.deepEqual(phones, ['112']);
+  for (const c of EMERGENCY_CONTACTS) {
+    assert.match(c.applicability, /India/, '112 must be labelled as India-only');
+  }
+});
+
+test('R2. Unverified campus numbers never reappear in source code', () => {
+  const files = [
+    'src/constants/emergencyContacts.js', 'src/constants/mockDemos.js', 'src/App.jsx',
+    'src/components/EmergencyContactsDrawer.jsx', 'src/components/GuidanceResult.jsx',
+    'api/analyze.js', 'api/translate.js', 'README.md'
+  ];
+  for (const f of files) {
+    const text = readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+    assert.doesNotMatch(text, /1800[- ]?111[- ]?999|1800[- ]?222[- ]?888|1800111999|1800222888/, `Placeholder number found in ${f}`);
+  }
+});
+
+test('R3. Campus guidance tells users to verify contacts rather than showing numbers', () => {
+  assert.match(CAMPUS_CONTACT_GUIDANCE, /not been verified/);
+});
+
+test('R4. Sample scenarios are labelled and cannot be presented as live assessments', () => {
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  assert.match(app, /Sample scenario/, 'Sample banner must exist');
+  assert.match(app, /setIsDemo\(true\)/, 'Loading a demo must set isDemo');
+  assert.match(app, /setIsDemo\(false\);\s*setGuidanceData\(result\.data\)/, 'Live results must clear isDemo');
+  assert.doesNotMatch(app, /Load Sample Assessment Protocol/, 'Canned fallback button must not return');
+});
+
+test('R5. API failures return a non-assessment error and never guidance data', async () => {
+  const prev = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  try {
+    const { req, res } = createMockReqRes({ body: { description: 'cut on hand' } });
+    await analyzeHandler(req, res);
+    assert.equal(res.getStatusCode(), 503);
+    assert.doesNotMatch(res.getData().error, /GEMINI|env|Vercel/i, 'Config details must not leak');
+    const data = res.getData();
+    assert.equal(data.success, undefined, 'Failure must not be marked successful');
+    assert.equal(data.data, undefined, 'Failure must not include assessment data');
+    assert.equal(typeof data.error, 'string', 'Failure must return an error message');
+  } finally {
+    if (prev !== undefined) process.env.GEMINI_API_KEY = prev;
+  }
+});
+
+test('R6. Oversized images are rejected with the body-size response', async () => {
+  const { req, res } = createMockReqRes({ body: { description: 'burn', imageBase64: 'A'.repeat(6 * 1024 * 1024), imageMimeType: 'image/png' } });
+  await analyzeHandler(req, res);
+  assert.equal(res.getStatusCode(), 413);
+  assert.match(res.getData().error, /too large/);
+});
+
+test('R7. Valid images within the 3 MiB limit pass validation (reach the key check)', async () => {
+  const prev = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  try {
+    const image = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'red' } }).png().toBuffer();
+    const { req, res } = createMockReqRes({ body: { description: 'burn', imageBase64: image.toString('base64'), imageMimeType: 'image/png' } });
+    await analyzeHandler(req, res);
+    assert.equal(res.getStatusCode(), 503);
+  } finally {
+    if (prev !== undefined) process.env.GEMINI_API_KEY = prev;
   }
 });

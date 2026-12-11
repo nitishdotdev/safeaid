@@ -1,7 +1,7 @@
 import React from 'react';
 import QuickCategoryChips from './QuickCategoryChips';
 import ImageUploader from './ImageUploader';
-import { Send, Loader2, Sparkles, RefreshCw } from 'lucide-react';
+import { Loader2, Sparkles, RefreshCw } from 'lucide-react';
 
 export default function TriageForm({
   category,

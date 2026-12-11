@@ -1,9 +1,15 @@
+import { reply } from '../server/http.js';
+
 export default function handler(req, res) {
-  return res.status(200).json({
+  if (req.method !== 'GET') {
+    res.setHeader?.('Allow', 'GET');
+    return reply(res, 405, { error: 'Method not allowed. Use GET.' });
+  }
+  return reply(res, 200, {
     status: 'healthy',
     service: 'SafeAid API',
     timestamp: new Date().toISOString(),
     version: '1.0.0',
-    gemini_configured: !!process.env.GEMINI_API_KEY
+    ...(process.env.VERCEL_GIT_COMMIT_SHA && { revision: process.env.VERCEL_GIT_COMMIT_SHA })
   });
 }

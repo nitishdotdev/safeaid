@@ -41,7 +41,7 @@ export const MOCK_DEMOS = [
         'Elevate the injured arm above heart level to decrease blood pressure at the wound site.',
         'If blood soaks through, add another cloth on top—do NOT remove the initial cloth.',
         'Keep the injured individual seated or lying down to prevent fainting from shock.',
-        'Have a peer call Campus Emergency SOS (112) immediately.'
+        'Ask someone nearby to call local emergency services immediately. In India, call 112.'
       ],
       do_not: [
         'Do NOT repeatedly remove the cloth to check bleeding during the first 10 minutes.',
@@ -53,7 +53,7 @@ export const MOCK_DEMOS = [
         'Bleeding fails to stop after 10–15 minutes of firm direct pressure.',
         'Person shows signs of shock: pale clammy skin, confusion, or dizziness.'
       ],
-      seek_help: 'Call 112 or Campus Security immediately for urgent ambulance dispatch and surgical wound closure.',
+      seek_help: 'Call local emergency services immediately. In India, call 112.',
       emergency_required: true
     }
   },

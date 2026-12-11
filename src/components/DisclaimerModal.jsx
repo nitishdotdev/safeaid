@@ -1,24 +1,26 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X, ShieldAlert, CheckCircle2, AlertOctagon } from 'lucide-react';
 
 export default function DisclaimerModal({ isOpen, onClose }) {
+  const dialogRef = useRef(null);
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
-      }
+    if (!isOpen) return;
+    const dialog = dialogRef.current;
+    const opener = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      opener?.focus();
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      className="m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl bg-transparent text-slate-100 backdrop:bg-black/80"
       aria-labelledby="disclaimer-modal-title"
     >
       <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl relative overflow-hidden animate-in fade-in zoom-in-95 duration-150">
@@ -42,7 +44,7 @@ export default function DisclaimerModal({ isOpen, onClose }) {
           <div className="p-4 bg-red-950/40 border border-red-500/40 rounded-2xl text-red-200 flex items-start space-x-3">
             <AlertOctagon className="w-5 h-5 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
             <p className="text-xs leading-relaxed">
-              <strong>Emergency Notice:</strong> If someone is unresponsive, experiencing severe bleeding, difficulty breathing, or serious head injury, call <strong>112</strong> or campus emergency dispatch immediately.
+              <strong>Emergency Notice:</strong> If someone is unresponsive, experiencing severe bleeding, difficulty breathing, or serious head injury, call local emergency services immediately. In India, call <strong>112</strong>.
             </p>
           </div>
 
@@ -78,6 +80,6 @@ export default function DisclaimerModal({ isOpen, onClose }) {
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

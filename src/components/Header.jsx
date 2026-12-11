@@ -15,8 +15,8 @@ export default function Header({ onOpenDisclaimer, onOpenEmergencyContacts }) {
           </div>
           <div>
             <div className="flex items-center space-x-2">
-              <span className="text-xl font-black tracking-tight text-white">SafeAid</span>
-              <span className="px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase bg-rose-500/20 text-rose-300 rounded-md border border-rose-500/30">
+              <span itemProp="name" className="text-xl font-black tracking-tight text-white">SafeAid</span>
+              <span className="px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase bg-rose-500/20 text-rose-300 rounded-md border border-rose-500/30 hidden sm:inline">
                 Campus Safety
               </span>
             </div>
@@ -29,8 +29,8 @@ export default function Header({ onOpenDisclaimer, onOpenEmergencyContacts }) {
           <button
             onClick={onOpenDisclaimer}
             type="button"
-            className="flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-750 rounded-xl border border-slate-700 transition-colors focus-visible:ring-2 focus-visible:ring-rose-500"
-            aria-label="View safety disclaimer and boundaries"
+            className="flex items-center space-x-1.5 min-h-11 px-3 py-2 text-xs font-semibold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-750 rounded-xl border border-slate-700 transition-colors focus-visible:ring-2 focus-visible:ring-rose-500"
+            aria-label="Safety Disclaimer"
           >
             <Info className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
             <span className="hidden sm:inline">Safety Disclaimer</span>
@@ -39,8 +39,8 @@ export default function Header({ onOpenDisclaimer, onOpenEmergencyContacts }) {
           <button
             onClick={onOpenEmergencyContacts}
             type="button"
-            className="flex items-center space-x-2 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-xl shadow-md transition-all transform active:scale-95 border border-rose-400/30 focus-visible:ring-2 focus-visible:ring-white"
-            aria-label="Open emergency contacts list"
+            className="flex items-center space-x-2 min-h-11 px-3 sm:px-4 py-2 text-xs sm:text-sm font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-xl shadow-md transition-all transform active:scale-95 border border-rose-400/30 focus-visible:ring-2 focus-visible:ring-white"
+            aria-label="SOS Contacts"
           >
             <PhoneCall className="w-4 h-4" aria-hidden="true" />
             <span>SOS Contacts</span>
